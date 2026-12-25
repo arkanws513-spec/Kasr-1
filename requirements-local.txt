@@ -1,0 +1,4 @@
+-r requirements.txt
+torch>=2.2.0
+pydantic>=2.6.0
+pypdf>=5.0.0,<7
