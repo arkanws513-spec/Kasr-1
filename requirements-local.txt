@@ -1,0 +1,6 @@
+# Optional stronger local instruction-model backend. The GGUF loader converts
+# quantized weights to Transformers tensors at load time, so it needs free RAM.
+-r requirements.txt
+transformers>=4.45.0
+accelerate>=0.34.0
+gguf>=0.10.0
