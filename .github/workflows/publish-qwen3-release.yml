@@ -1,0 +1,44 @@
+name: Publish Qwen3 4B local weights
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/publish-qwen3-release.yml
+permissions:
+  contents: write
+jobs:
+  publish-qwen3:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Download the official Qwen GGUF file
+        run: |
+          python -m pip install --upgrade 'huggingface_hub[hf_xet]'
+          hf download Qwen/Qwen3-4B-GGUF Qwen3-4B-Q4_K_M.gguf --local-dir "$RUNNER_TEMP/qwen3"
+      - name: Split and checksum release assets
+        id: assets
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/qwen3"
+          split --bytes=1800M --numeric-suffixes=0 --suffix-length=2 Qwen3-4B-Q4_K_M.gguf qwen3-4b-q4km.part-
+          sha256sum Qwen3-4B-Q4_K_M.gguf qwen3-4b-q4km.part-* > SHA256SUMS
+          printf 'assets=%s\n' "$(printf '%s ' qwen3-4b-q4km.part-* SHA256SUMS)" >> "$GITHUB_OUTPUT"
+      - name: Publish GitHub Release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/qwen3"
+          TAG=kaser-qwen3-4b-q4-k-m
+          TITLE="Kaser local model — Qwen3 4B Q4_K_M"
+          NOTES="Quantized Qwen3-4B GGUF for local inference. Source: https://huggingface.co/Qwen/Qwen3-4B-GGUF. The source model is Apache-2.0 licensed. Each asset is split below GitHub's per-asset size limit. Download with: python scripts/download_local_models.py --skip-embeddings"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" qwen3-4b-q4km.part-* SHA256SUMS --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$TAG" qwen3-4b-q4km.part-* SHA256SUMS --title "$TITLE" --notes "$NOTES" --repo "$GITHUB_REPOSITORY"
+          fi
