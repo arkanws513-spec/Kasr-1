@@ -2,3 +2,4 @@
 torch>=2.2.0
 pydantic>=2.6.0
 pypdf>=5.0.0,<7
+huggingface_hub[hf_xet]>=0.34.0
