@@ -1,0 +1,4 @@
+-r requirements-local.txt
+transformers>=4.45.0
+accelerate>=0.34.0
+gguf>=0.10.0
