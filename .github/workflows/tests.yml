@@ -1,4 +1,4 @@
-name: tests
+name: Kaser-1 core tests
 on:
   push:
     branches: [main]
@@ -11,7 +11,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
-      - run: python -m pip install --upgrade pip pytest
-      - run: python -m pip install -e .
-      - run: pytest -q
+          python-version: '3.11'
+      - run: python -m pip install --upgrade pip
+      - run: pip install -r requirements.txt pytest
+      - run: python -m compileall -q core model inference training
+      - run: python -m pytest -q
