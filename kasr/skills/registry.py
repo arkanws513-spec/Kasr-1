@@ -13,6 +13,9 @@ ALLOWED_ACTIONS = {
     "csv.to_json", "csv.summary",
     "math.calculate", "math.statistics", "math.percent", "date.days_between",
     "data.unique", "data.sort_numbers", "markdown.headings",
+    "text.normalize_arabic", "text.normalize_whitespace", "text.sentence_count",
+    "text.extract_numbers", "text.extract_dates", "text.extract_hashtags",
+    "text.find_replace", "csv.to_markdown",
 }
 
 

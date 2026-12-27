@@ -34,6 +34,15 @@ def _number_list(value: Any) -> list[float]:
     return values
 
 
+
+def _valid_iso_date(value: str) -> bool:
+    try:
+        date.fromisoformat(value)
+        return True
+    except ValueError:
+        return False
+
+
 class Runner:
     """Run only fixed, allowlisted transformations; never execute supplied code."""
 
@@ -48,6 +57,48 @@ class Runner:
                 output = text.lower()
             elif action == "text.strip":
                 output = text.strip()
+
+            elif action == "text.normalize_whitespace":
+                output = " ".join(text.split())
+            elif action == "text.normalize_arabic":
+                normalized = unicodedata.normalize("NFKC", text)
+                translation = str.maketrans({
+                    "أ": "ا", "إ": "ا", "آ": "ا", "ٱ": "ا", "ى": "ي",
+                    "ـ": "",
+                })
+                output = re.sub(r"[\u064B-\u065F\u0670]", "", normalized.translate(translation)).strip()
+            elif action == "text.sentence_count":
+                output = len([part for part in re.split(r"[.!?؟。]+", text) if part.strip()])
+            elif action == "text.extract_numbers":
+                output = re.findall(r"(?<![\w])[-+]?\d+(?:[.,]\d+)?", text, re.UNICODE)
+            elif action == "text.extract_dates":
+                candidates = re.findall(r"\b\d{4}-\d{2}-\d{2}\b", text)
+                output = list(dict.fromkeys(item for item in candidates if _valid_iso_date(item)))
+            elif action == "text.extract_hashtags":
+                output = list(dict.fromkeys(re.findall(r"#[\w\u0600-\u06FF]+", text, re.UNICODE)))
+            elif action == "text.find_replace":
+                if not isinstance(input_data, dict):
+                    raise TypeError("Expected an object with text, find, and replace")
+                source = str(input_data.get("text", ""))
+                needle = str(input_data.get("find", ""))
+                replacement = str(input_data.get("replace", ""))
+                if not needle:
+                    raise ValueError("find cannot be empty")
+                output = source.replace(needle, replacement)
+            elif action == "csv.to_markdown":
+                if not isinstance(input_data, str):
+                    raise TypeError("CSV input must be text")
+                reader = csv.DictReader(io.StringIO(input_data))
+                if not reader.fieldnames:
+                    raise ValueError("CSV must include a header row")
+                headers = list(reader.fieldnames)
+                rows = list(reader)
+                escape = lambda value: str(value or "").replace("|", "\\|").replace("\n", " ")
+                output = "\n".join([
+                    "| " + " | ".join(escape(item) for item in headers) + " |",
+                    "| " + " | ".join("---" for _ in headers) + " |",
+                    *("| " + " | ".join(escape(row.get(header, "")) for header in headers) + " |" for row in rows),
+                ])
             elif action == "text.word_count":
                 output = {"words": len(re.findall(r"[^\W_]+(?:['’][^\W_]+)?", text, re.UNICODE)),
                           "lines": len(text.splitlines())}

@@ -25,6 +25,14 @@ BUILTIN_SKILLS = (
     ("unique-items", "data.unique", "إزالة العناصر المكررة من قائمة", "بيانات"),
     ("sort-numbers", "data.sort_numbers", "ترتيب مجموعة أرقام", "رياضيات"),
     ("markdown-headings", "markdown.headings", "استخراج عناوين Markdown", "مستندات"),
+    ("normalize-arabic", "text.normalize_arabic", "توحيد صور الألف والياء وإزالة التشكيل والتطويل", "لغة عربية"),
+    ("normalize-whitespace", "text.normalize_whitespace", "توحيد المسافات وإزالة الفراغات الزائدة", "نصوص"),
+    ("sentence-count", "text.sentence_count", "حساب عدد الجمل", "نصوص"),
+    ("extract-numbers", "text.extract_numbers", "استخراج الأرقام من النص", "استخراج"),
+    ("extract-dates", "text.extract_dates", "استخراج التواريخ الصحيحة بصيغة YYYY-MM-DD", "استخراج"),
+    ("extract-hashtags", "text.extract_hashtags", "استخراج الوسوم والهاشتاجات", "استخراج"),
+    ("find-replace", "text.find_replace", "البحث عن نص واستبداله بنص آخر", "نصوص"),
+    ("csv-to-markdown", "csv.to_markdown", "تحويل بيانات CSV إلى جدول Markdown", "بيانات"),
 )
 
 

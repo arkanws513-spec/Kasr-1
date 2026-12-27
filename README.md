@@ -3,8 +3,9 @@
 This repository provides one unified KASR-1 runtime. Kaser conversation, memory, local retrieval, and the deterministic KASR skill engine run inside the same FastAPI application and share one API surface. The former separate skill service remains available for compatibility, but new local deployments should start `inference.server:app`.
 
 - **Kaser**: local conversation, memory, feedback, model inference, and document retrieval.
-- **KASR skills**: versioned deterministic skills integrated into the same service, with safe allowlisted actions, repeatable execution, and expected-output verification.
-- **Unified API**: `/api/chat`, `/api/status`, `/api/skills`, `/api/skills/catalog`, `/api/skills/run`, and `/api/skills/verify`.
+- **KASR skills**: 32 versioned deterministic skills, including Arabic text normalization, extraction, JSON/CSV, calculations, and Markdown; all actions are allowlisted.
+- **Skill orchestrator**: plans tasks from explicit Arabic/English intent phrases, chains up to 8 skills, passes each result to the next step, stops on errors, and can compare the final result with an expected output.
+- **Unified API**: `/api/chat`, `/api/status`, `/api/skills`, `/api/skills/catalog`, `/api/skills/run`, `/api/skills/verify`, `/api/skills/plan`, and `/api/skills/workflow`.
 
 The conversation engine is still a small prototype. It is not equivalent to GPT or Claude. A clean checkout contains no trained model weights, and a newly initialized Kaser model needs substantial lawful training data and compute before it can answer well. Local Qwen weights are optional and must be downloaded separately. No external API key is needed for the local path.
 
@@ -16,6 +17,16 @@ Start one server for both conversation and skills:
 python -m pip install -r requirements-local.txt
 python -m uvicorn inference.server:app --host 127.0.0.1 --port 8000
 ```
+
+
+### Multi-skill workflows
+
+The planner is deterministic and local: it selects only known allowlisted skills from explicit Arabic/English task phrases. It does not claim web search, translation by a language model, or other external abilities. If no clear match exists, it returns `no_match` rather than guessing.
+
+- `POST /api/skills/plan` with `{"task":"وحّد المسافات ثم استخرج البريد الإلكتروني"}` previews the ordered steps.
+- `POST /api/skills/workflow` with `{"task":"...","input":"...","expected_output":[...]}` executes the chain and optionally checks the final output.
+- In chat, use `/task المهمة :: المدخلات` to run a planned workflow without requiring model weights.
+- A workflow is limited to 8 steps and 1 MB of input. It stops at the first failed step. No user-provided code, shell commands, or network calls are executed.
 
 The unified service seeds its curated built-in skills into the same versioned registry on first start. It includes text processing, extraction, JSON/CSV, calculations, statistics, date differences, list processing, and Markdown heading extraction. Skill execution uses a strict action allowlist; no user-supplied Python, shell, or network code is executed. The chat UI and skill endpoints share one application process.
 
