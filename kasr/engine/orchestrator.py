@@ -9,6 +9,8 @@ from kasr.skills.registry import SkillRegistry
 
 # Explicit phrases only: the planner never guesses a capability or calls external services.
 ALIASES = {
+    "uppercase": ("تحويل النص إلى أحرف كبيرة", "uppercase text", "uppercase"),
+    "lowercase": ("تحويل النص إلى أحرف صغيرة", "lowercase text", "lowercase"),
     "normalize-arabic": ("تطبيع العربية", "تنظيف النص العربي", "توحيد الحروف العربية", "normalize arabic"),
     "normalize-whitespace": ("تنظيف المسافات", "توحيد المسافات", "إزالة المسافات الزائدة", "normalize whitespace"),
     "word-count": ("عدد الكلمات", "احسب الكلمات", "حساب الكلمات", "word count"),
