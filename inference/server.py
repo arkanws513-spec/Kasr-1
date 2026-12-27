@@ -1,4 +1,5 @@
 """Kaser chat API with pluggable inference, local retrieval, and safe tools."""
+import json
 import os
 import secrets
 from pathlib import Path
@@ -33,7 +34,7 @@ app.add_middleware(
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 CHECKPOINT = os.getenv("KASER_CHECKPOINT", "checkpoints/kaser1_sft_v0.pt")
 ACCESS_TOKEN = os.getenv("KASER_ACCESS_TOKEN", "").strip()
-SKILL_DB_PATH = os.getenv("KASR_DB_PATH", "kasr.db")
+SKILL_DB_PATH = os.getenv("KASR_DB_PATH", "data/kasr-skills.db")
 skill_registry = SkillRegistry(SKILL_DB_PATH)
 skill_runner = SkillRunner()
 seed_builtin_skills(skill_registry)
@@ -179,13 +180,23 @@ def status():
 @app.post("/chat")
 def chat(body: ChatRequest, authorization: Optional[str] = Header(default=None)):
     check_access(authorization)
-    if kernel is None:
-        raise HTTPException(status_code=503, detail=load_error or "Inference backend is not loaded.")
     recent = [m.model_dump() for m in body.messages if m.content.strip()][-30:]
     if not recent or not any(m["role"] == "user" for m in recent):
         raise HTTPException(status_code=422, detail="At least one non-empty user message is required.")
 
     last_user = next(m["content"].strip() for m in reversed(recent) if m["role"] == "user")
+    if last_user.strip().lower() == "/skills":
+        names = [f"- {item.name}: {item.description}" for item in skill_registry.list()]
+        return {"response": "المهارات المتاحة:\\n" + "\\n".join(names), "status": "success", "tool": "skill_catalog", "sources": []}
+    if last_user.lower().startswith("/skill "):
+        parts = last_user.split(maxsplit=2)
+        if len(parts) < 3:
+            raise HTTPException(status_code=400, detail="استخدم الصيغة: /skill اسم-المهارة المدخلات")
+        skill = skill_registry.get(parts[1])
+        if skill is None:
+            raise HTTPException(status_code=404, detail="المهارة غير موجودة. اكتب /skills لعرض المهارات.")
+        result = skill_runner.run(skill, parts[2])
+        return {"response": json.dumps(result, ensure_ascii=False, indent=2), "status": result["status"], "tool": skill.name, "sources": []}
     if last_user.lower().startswith("/calc"):
         expression = last_user[5:].strip().lstrip(":").strip()
         try:
@@ -194,6 +205,9 @@ def chat(body: ChatRequest, authorization: Optional[str] = Header(default=None))
             message = str(exc) if isinstance(exc, ValueError) else "صيغة العملية غير صحيحة"
             raise HTTPException(status_code=400, detail=message) from exc
         return {"response": f"الناتج: {result}", "status": "success", "tool": "calculator", "sources": []}
+
+    if kernel is None:
+        raise HTTPException(status_code=503, detail=load_error or "Inference backend is not loaded.")
 
     hits = knowledge.search(last_user)
     normalized_query = last_user.casefold()
