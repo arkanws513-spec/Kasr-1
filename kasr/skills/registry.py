@@ -4,9 +4,16 @@ import sqlite3
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlsplit
 
-ALLOWED_ACTIONS = {"text.upper", "text.lower", "text.strip", "json.pretty", "csv.to_json"}
+ALLOWED_ACTIONS = {
+    "text.upper", "text.lower", "text.strip", "text.word_count",
+    "text.char_count", "text.reverse", "text.deduplicate_lines",
+    "text.sort_lines", "text.extract_emails", "text.extract_urls", "text.slugify",
+    "json.pretty", "json.validate", "json.keys", "json.to_csv",
+    "csv.to_json", "csv.summary",
+    "math.calculate", "math.statistics", "math.percent", "date.days_between",
+    "data.unique", "data.sort_numbers", "markdown.headings",
+}
 
 
 @dataclass(frozen=True)
@@ -19,7 +26,7 @@ class Skill:
 
 
 class SkillRegistry:
-    """Versioned skill registry using SQLite locally or PostgreSQL when configured."""
+    """Versioned allowlisted skill registry using SQLite or PostgreSQL."""
 
     def __init__(self, db_path="kasr.db"):
         self.database_url = os.environ.get("KASR_DATABASE_URL")
@@ -56,7 +63,7 @@ class SkillRegistry:
         return db.execute(query, params)
 
     def add(self, name, action, config=None, description=""):
-        name, action = name.strip(), action.strip()
+        name, action = str(name).strip(), str(action).strip()
         if not name or not action:
             raise ValueError("name and action are required")
         if action not in ALLOWED_ACTIONS:
@@ -71,11 +78,8 @@ class SkillRegistry:
         with self._connect() as db:
             row = self._execute(db, "SELECT COALESCE(MAX(version),0) AS v FROM skills WHERE name=?", (name,)).fetchone()
             version = int(row["v"]) + 1
-            self._execute(
-                db,
-                "INSERT INTO skills(name,version,action,config_json,description) VALUES(?,?,?,?,?)",
-                (name, version, action, json.dumps(config, ensure_ascii=False), description),
-            )
+            self._execute(db, "INSERT INTO skills(name,version,action,config_json,description) VALUES(?,?,?,?,?)",
+                          (name, version, action, json.dumps(config, ensure_ascii=False), description))
         return Skill(name, version, action, config, description)
 
     def get(self, name, version=None):
