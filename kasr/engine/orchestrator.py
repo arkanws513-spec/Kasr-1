@@ -12,7 +12,7 @@ ALIASES = {
     "uppercase": ("تحويل النص إلى أحرف كبيرة", "uppercase text", "uppercase"),
     "lowercase": ("تحويل النص إلى أحرف صغيرة", "lowercase text", "lowercase"),
     "normalize-arabic": ("تطبيع العربية", "تنظيف النص العربي", "توحيد الحروف العربية", "normalize arabic"),
-    "normalize-whitespace": ("تنظيف المسافات", "توحيد المسافات", "إزالة المسافات الزائدة", "normalize whitespace"),
+    "normalize-whitespace": ("تنظيف المسافات", "توحيد المسافات", "وحّد المسافات", "وحد المسافات", "إزالة المسافات الزائدة", "normalize whitespace"),
     "word-count": ("عدد الكلمات", "احسب الكلمات", "حساب الكلمات", "word count"),
     "character-count": ("عدد الحروف", "عدد الأحرف", "حساب الحروف", "character count"),
     "sentence-count": ("عدد الجمل", "احسب الجمل", "حساب الجمل", "sentence count"),
