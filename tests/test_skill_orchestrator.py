@@ -14,7 +14,7 @@ def registry(tmp_path):
 
 
 @pytest.mark.parametrize(("action", "input_data", "expected"), [
-    ("text.normalize_arabic", "أَحْمَد إيمان آمال ى ـ", "احمد ايمان امال ي "),
+    ("text.normalize_arabic", "أَحْمَد إيمان آمال ى ـ", "احمد ايمان امال ي"),
     ("text.normalize_whitespace", "  مرحبا   بالعالم\n\tمن   مصر  ", "مرحبا بالعالم من مصر"),
     ("text.sentence_count", "أهلا! كيف حالك؟ أنا بخير.", 3),
     ("text.extract_numbers", "السعر 125.50 جنيه، والكمية 3", ["125.50", "3"]),
