@@ -66,7 +66,7 @@ class Runner:
                     "أ": "ا", "إ": "ا", "آ": "ا", "ٱ": "ا", "ى": "ي",
                     "ـ": "",
                 })
-                output = re.sub(r"[\u064B-\u065F\u0670]", "", normalized.translate(translation))
+                output = re.sub(r"[\u064B-\u065F\u0670]", "", normalized.translate(translation)).strip()
             elif action == "text.sentence_count":
                 output = len([part for part in re.split(r"[.!?؟。]+", text) if part.strip()])
             elif action == "text.extract_numbers":
