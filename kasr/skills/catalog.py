@@ -42,3 +42,9 @@ def catalog_payload():
         {"name": name, "action": action, "description": description, "category": category}
         for name, action, description, category in BUILTIN_SKILLS
     ]
+
+
+def format_skill_catalog(skills):
+    """Format skill names as real separate lines for chat output."""
+    lines = [f"- {item.name}: {item.description}" for item in skills]
+    return "المهارات المتاحة:\n" + "\n".join(lines)
