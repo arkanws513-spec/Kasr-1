@@ -17,15 +17,14 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
 .composer-wrap{position:sticky;bottom:0;padding:12px 0 4px;background:linear-gradient(transparent,var(--bg) 20%)}.composer{display:flex;gap:10px;align-items:flex-end;border:1px solid #39435d;background:#141a28;padding:10px;border-radius:18px;box-shadow:0 10px 36px #0004}.composer textarea{flex:1;resize:vertical;min-height:48px;max-height:180px;border:0;outline:0;background:transparent;color:var(--text);font:inherit;padding:8px;line-height:1.5}.send{min-width:88px;background:linear-gradient(135deg,#a6b2ff,#9882f3);color:#10131d;font-weight:750;border:0;padding:12px}.hint{text-align:center;color:#78839b;font-size:11px;padding:8px 0 2px}
 @media(max-width:560px){.shell{padding:10px}.brand h1{font-size:17px}.actions button{padding:8px;font-size:12px}.msg{max-width:94%}.send{min-width:65px;padding:11px 9px}.intro{padding-top:22px}}
 </style>
-<style>.feedback{display:flex;gap:8px;margin-top:9px;flex-wrap:wrap}.feedback button{font-size:12px;padding:5px 9px;color:var(--muted)}.feedback button.saved{border-color:#60d5a1;color:#60d5a1}</style>
-</head>
+<style>.feedback{display:flex;gap:8px;margin-top:9px;flex-wrap:wrap}.feedback button{font-size:12px;padding:5px 9px;color:var(--muted)}.feedback button.saved{border-color:#60d5a1;color:#60d5a1}.skills-panel{margin:12px 0;border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:12px}.skills-panel summary{cursor:pointer;font-weight:700}.skills-tools{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:10px}.skills-tools select,.skills-tools textarea{width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:10px;color:var(--text);padding:10px;font:inherit}.skills-tools textarea{grid-column:1/-1;min-height:76px;resize:vertical}.skills-output{white-space:pre-wrap;overflow-wrap:anywhere;background:#080c14;border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:10px;min-height:36px;font-size:13px}.skills-caption{color:var(--muted);font-size:12px;margin-top:8px}@media(max-width:560px){.skills-tools{grid-template-columns:1fr}.skills-tools textarea{grid-column:auto}}\n</style>\n</head>
 <body>
 <div class="shell">
 <header>
   <div class="brand"><div class="mark">K</div><div><h1>Kasr-1</h1><p id="tagline">مساعد ذكي — استدلال سحابي</p></div></div>
   <div class="actions"><select id="language" aria-label="Language"><option value="ar">العربية</option><option value="en">English</option></select><button id="server">عنوان النواة</button><button id="access">مفتاح الدخول</button><button id="forget">مسح الذاكرة</button><button id="clear">محادثة جديدة</button></div>
 </header>
-<div class="status"><span id="dot" class="dot"></span><span id="statusText">جارٍ فحص الخدمة…</span></div>
+<div class="status"><span id="dot" class="dot"></span><span id="statusText">جارٍ فحص الخدمة…</span></div>\n<details class="skills-panel"><summary>مركز المهارات · KASR</summary><div class="skills-tools"><select id="skillPicker" aria-label="اختر مهارة"><option>جارٍ تحميل المهارات…</option></select><button id="reloadSkills" type="button">تحديث</button><textarea id="skillInput" placeholder="أدخل النص أو البيانات التي تريد معالجتها…"></textarea><button id="runSkill" type="button">تنفيذ المهارة</button></div><div class="skills-caption" id="skillDescription">مهارات آمنة لمعالجة النصوص والبيانات والحسابات.</div><div class="skills-output" id="skillOutput">ستظهر النتيجة هنا.</div></details>
 <section class="intro" id="intro"><div class="orb">✦</div><h2 id="welcome">خلّينا نفكر سوا.</h2><p id="subwelcome">اسأل بالعربية أو الإنجليزية. الإجابات تُولَّد بواسطة نموذج لغوي مستضاف سحابيًا.</p></section>
 <main id="messages" aria-live="polite"></main>
 <div class="composer-wrap"><form id="chatForm" class="composer"><textarea id="prompt" rows="1" placeholder="اكتب رسالتك هنا…" aria-label="Message"></textarea><button class="send" id="send" type="submit">إرسال ↗</button></form><div class="hint" id="hint">قد يخطئ الذكاء الاصطناعي؛ راجع المعلومات المهمة.</div></div>
@@ -33,8 +32,8 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
 <script>
 const $=id=>document.getElementById(id);
 const translations={
- ar:{tagline:"مساعد ذكي — استدلال محلي/سحابي",clear:"محادثة جديدة",server:"عنوان النواة",serverPrompt:"أدخل رابط خادم النواة الفعلي الذي يشغّل FastAPI مثل https://your-api.example. لا تستخدم رابط واجهة Vercel إلا إذا كان يشغّل API أيضًا:",access:"مفتاح الدخول",enterAccess:"أدخل مفتاح Kasr-1 الذي أعددته في إعدادات الاستضافة:",checking:"جارٍ فحص الخدمة…",ready:"الخدمة غير مؤكدة؛ لم ينجح فحص النواة.",configured:"خدمة المحادثة السحابية متصلة؛ أوزان Kasr-1 الخاصة لم تُربط بعد.",missing:"النواة متاحة لكن الأوزان المدرّبة غير محمّلة.",noApi:"لم يُضبط عنوان النواة. اضغط «عنوان النواة» وأدخل رابط خادم Python/FastAPI.",badResponse:"الخادم أعاد صفحة أو نصًا غير JSON. غالبًا رابط النواة خطأ أو لا يحتوي مسار /api/chat.",welcome:"خلّينا نفكر سوا.",subwelcome:"اسأل بالعربية أو الإنجليزية. الإجابات تُولَّد بواسطة نموذج لغوي مستضاف سحابيًا.",placeholder:"اكتب رسالتك هنا…",send:"إرسال ↗",hint:"قد يخطئ الذكاء الاصطناعي؛ راجع المعلومات المهمة.",you:"أنت",assistant:"Kasr-1",working:"جارٍ التفكير…",error:"تعذّر الحصول على رد",network:"تعذّر الاتصال بالخادم. تأكد من تشغيل الخدمة وإعداد المفاتيح.",empty:"اكتب رسالة أولًا.",online:"الخادم متاح.",newChat:"بدأت محادثة جديدة.",badToken:"مفتاح الدخول غير صحيح؛ أدخله من جديد."},
- en:{tagline:"AI assistant · Kaser-1 inference",clear:"New chat",server:"Core server URL",serverPrompt:"Enter the Kaser-1 server URL, e.g. https://your-service.example (leave blank to use this site):",access:"Access key",enterAccess:"Enter the Kasr-1 access token configured in hosting:",checking:"Checking service…",ready:"Service is unverified; the core health check failed.",configured:"Hosted chat is connected; Kasr-1’s own weights are not connected yet.",missing:"Core is reachable but trained weights are not loaded.",noApi:"Core URL is not configured. Click Core server URL and enter the Python/FastAPI server address.",badResponse:"The server returned HTML or non-JSON text. The core URL may be wrong or /api/chat is not available there.",welcome:"Let's think together.",subwelcome:"Ask in Arabic or English. Replies are generated by a hosted language model.",placeholder:"Write your message…",send:"Send ↗",hint:"AI can make mistakes. Verify important information.",you:"You",assistant:"Kasr-1",working:"Thinking…",error:"Could not get a response",network:"Could not connect to the server. Check that the service and its keys are configured.",empty:"Write a message first.",online:"Server is reachable.",newChat:"New conversation started.",badToken:"Access token is invalid. Enter it again."}
+ ar:{tagline:"مساعد موحّد · محادثة ومهارات",clear:"محادثة جديدة",server:"عنوان النواة",serverPrompt:"أدخل رابط خادم النواة الفعلي الذي يشغّل FastAPI مثل https://your-api.example. لا تستخدم رابط واجهة Vercel إلا إذا كان يشغّل API أيضًا:",access:"مفتاح الدخول",enterAccess:"أدخل مفتاح Kasr-1 الذي أعددته في إعدادات الاستضافة:",checking:"جارٍ فحص الخدمة…",ready:"الخدمة غير مؤكدة؛ لم ينجح فحص النواة.",configured:"خدمة المحادثة السحابية متصلة؛ أوزان Kasr-1 الخاصة لم تُربط بعد.",missing:"النواة متاحة لكن الأوزان المدرّبة غير محمّلة.",noApi:"لم يُضبط عنوان النواة. اضغط «عنوان النواة» وأدخل رابط خادم Python/FastAPI.",badResponse:"الخادم أعاد صفحة أو نصًا غير JSON. غالبًا رابط النواة خطأ أو لا يحتوي مسار /api/chat.",welcome:"خلّينا نفكر سوا.",subwelcome:"محادثة وذاكرة ومهارات عملية في محرك واحد.",placeholder:"اكتب رسالتك هنا…",send:"إرسال ↗",hint:"قد يخطئ الذكاء الاصطناعي؛ راجع المعلومات المهمة.",you:"أنت",assistant:"Kasr-1",working:"جارٍ التفكير…",error:"تعذّر الحصول على رد",network:"تعذّر الاتصال بالخادم. تأكد من تشغيل الخدمة وإعداد المفاتيح.",empty:"اكتب رسالة أولًا.",online:"الخادم متاح.",newChat:"بدأت محادثة جديدة.",badToken:"مفتاح الدخول غير صحيح؛ أدخله من جديد."},
+ en:{tagline:"Unified assistant · chat and skills",clear:"New chat",server:"Core server URL",serverPrompt:"Enter the Kaser-1 server URL, e.g. https://your-service.example (leave blank to use this site):",access:"Access key",enterAccess:"Enter the Kasr-1 access token configured in hosting:",checking:"Checking service…",ready:"Service is unverified; the core health check failed.",configured:"Hosted chat is connected; Kasr-1’s own weights are not connected yet.",missing:"Core is reachable but trained weights are not loaded.",noApi:"Core URL is not configured. Click Core server URL and enter the Python/FastAPI server address.",badResponse:"The server returned HTML or non-JSON text. The core URL may be wrong or /api/chat is not available there.",welcome:"Let's think together.",subwelcome:"Chat, memory, and practical skills in one engine.",placeholder:"Write your message…",send:"Send ↗",hint:"AI can make mistakes. Verify important information.",you:"You",assistant:"Kasr-1",working:"Thinking…",error:"Could not get a response",network:"Could not connect to the server. Check that the service and its keys are configured.",empty:"Write a message first.",online:"Server is reachable.",newChat:"New conversation started.",badToken:"Access token is invalid. Enter it again."}
 };
 let lang="ar",history=[],busy=false;
 const feedbackCopy={ar:{helpful:"👍 إجابة مفيدة",correct:"✎ صحح الإجابة",prompt:"اكتب الإجابة المصححة لتُحفظ محليًا للتدريب لاحقًا:",saved:"تم الحفظ محليًا",failed:"تعذر الحفظ"},en:{helpful:"👍 Helpful",correct:"✎ Suggest a correction",prompt:"Enter a corrected answer to save locally for later training:",saved:"Saved locally",failed:"Could not save"}};
@@ -49,7 +48,7 @@ async function sendFeedback(button,payload){const token=sessionStorage.getItem("
 function feedbackControls(wrap,promptText){if(!promptText)return;const bar=document.createElement("div");bar.className="feedback";const helpful=document.createElement("button");helpful.type="button";helpful.textContent=feedbackCopy[lang].helpful;helpful.addEventListener("click",()=>sendFeedback(helpful,{prompt:promptText,is_positive:true}));const correct=document.createElement("button");correct.type="button";correct.textContent=feedbackCopy[lang].correct;correct.addEventListener("click",()=>{const text=window.prompt(feedbackCopy[lang].prompt);if(text&&text.trim())sendFeedback(correct,{prompt:promptText,is_positive:false,corrected_text:text.trim()})});bar.append(helpful,correct);wrap.append(bar)}
 function renderHistory(){$("messages").replaceChildren();$("intro").style.display=history.length?"none":"block";let lastUser="";history.forEach(m=>{const node=addMessage(m.role,m.content);if(m.role==="user")lastUser=m.content;else feedbackControls(node,lastUser)})}
 function saveHistory(){try{localStorage.setItem("kasr1-history",JSON.stringify(history.slice(-30)))}catch{}}
-async function checkStatus(){if(!apiBase){$("dot").className="dot";$("statusText").textContent=t("noApi");return}try{const r=await fetch(apiUrl("/api/status"));const raw=await r.text();let d;try{d=JSON.parse(raw)}catch{throw new Error(t("badResponse"))}if(!r.ok)throw new Error(d.detail||t("network"));const ok=!!d.model_loaded;$("dot").className="dot "+(ok?"ok":"");$("statusText").textContent=ok?t("configured"):(d.detail||t("missing"))}catch(err){$("dot").className="dot";$("statusText").textContent=err.message||t("ready")}}
+async function checkStatus(){if(!apiBase){$("dot").className="dot";$("statusText").textContent=t("noApi");return}try{const r=await fetch(apiUrl("/api/status"));const raw=await r.text();let d;try{d=JSON.parse(raw)}catch{throw new Error(t("badResponse"))}if(!r.ok)throw new Error(d.detail||t("network"));const ok=!!d.model_loaded;const unified=!!d.skills_enabled;$("dot").className="dot "+(unified?"ok":"");$("statusText").textContent=unified?("محرك موحّد متصل · "+d.skill_count+" مهارة · "+(ok?"النموذج جاهز":"المهارات جاهزة والنموذج غير محمّل")):(ok?t("configured"):(d.detail||t("missing")) )}catch(err){$("dot").className="dot";$("statusText").textContent=err.message||t("ready")}}
 $("language").addEventListener("change",e=>setLanguage(e.target.value));
 $("server").addEventListener("click",()=>{const value=window.prompt(t("serverPrompt"),apiBase);if(value!==null){apiBase=value.trim().replace(/\/+$/,"");localStorage.setItem("kaser-api-base",apiBase);checkStatus()}});
 $("access").addEventListener("click",()=>{const value=window.prompt(t("enterAccess"));if(value&&value.trim())sessionStorage.setItem("kasr1-access-token",value.trim())});
@@ -60,7 +59,36 @@ try{if(!apiBase)throw new Error(t("noApi"));const response=await fetch(apiUrl("/
 catch(err){pending.classList.add("error");pending.querySelector(".who").textContent=t("error");pending.querySelector(".body").textContent=err.message||t("network");history.pop();saveHistory()}
 finally{busy=false;$("send").disabled=false;$("prompt").focus()}});
 $("prompt").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();$("chatForm").requestSubmit()}});
-setLanguage("ar");renderHistory();
+
+async function loadSkills(){
+ const picker=$("skillPicker");if(!picker)return;
+ try{
+  const token=sessionStorage.getItem("kasr1-access-token")||"";
+  const response=await fetch(apiUrl("/api/skills/catalog"),{headers:token?{"Authorization":"Bearer "+token}:{}});
+  const data=await response.json();if(!response.ok)throw new Error(data.detail||"تعذر تحميل المهارات");
+  picker.replaceChildren();
+  data.skills.forEach(skill=>{const option=document.createElement("option");option.value=skill.name;option.textContent=skill.description+" · "+skill.name;option.dataset.description=skill.description;picker.append(option)});
+  $("skillDescription").textContent="عدد المهارات المتاحة: "+data.skills.length+" · "+data.categories.join("، ");
+  picker.onchange=()=>{$("skillDescription").textContent=picker.selectedOptions[0]?.dataset.description||""};
+ }catch(error){picker.innerHTML="<option value=''>تعذر تحميل المهارات</option>";$("skillDescription").textContent=error.message}
+}
+$("reloadSkills").addEventListener("click",loadSkills);
+$("runSkill").addEventListener("click",async()=>{
+ const name=$("skillPicker").value;const raw=$("skillInput").value;
+ if(!name){$("skillOutput").textContent="اختر مهارة أولاً.";return}
+ if(!raw.trim()){$("skillOutput").textContent="أدخل بيانات للتنفيذ.";return}
+ const button=$("runSkill");button.disabled=true;$("skillOutput").textContent="جارٍ تنفيذ المهارة…";
+ try{
+  const token=sessionStorage.getItem("kasr1-access-token")||"";
+  let input=raw;try{input=JSON.parse(raw)}catch{}
+  const response=await fetch(apiUrl("/api/skills/run"),{method:"POST",headers:{"Content-Type":"application/json",...(token?{"Authorization":"Bearer "+token}:{})},body:JSON.stringify({skill_name:name,input})});
+  const data=await response.json();if(!response.ok)throw new Error(data.detail||"فشل التنفيذ");
+  $("skillOutput").textContent=JSON.stringify(data,null,2);
+ }catch(error){$("skillOutput").textContent="تعذر التنفيذ: "+error.message}
+ finally{button.disabled=false}
+});
+
+setLanguage("ar");renderHistory();loadSkills();
 </script>
 </body>
 </html>

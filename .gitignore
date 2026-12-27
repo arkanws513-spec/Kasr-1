@@ -18,3 +18,4 @@ evaluation/qwen-local-report.jsonl
 evaluation/adapter-try-report.jsonl
 evaluation/prompt-v*-report.jsonl
 .DS_Store
+data/*.db
