@@ -66,16 +66,16 @@ class Runner:
                     "أ": "ا", "إ": "ا", "آ": "ا", "ٱ": "ا", "ى": "ي",
                     "ـ": "",
                 })
-                output = re.sub(r"[\\u064B-\\u065F\\u0670]", "", normalized.translate(translation))
+                output = re.sub(r"[\u064B-\u065F\u0670]", "", normalized.translate(translation))
             elif action == "text.sentence_count":
                 output = len([part for part in re.split(r"[.!?؟。]+", text) if part.strip()])
             elif action == "text.extract_numbers":
-                output = re.findall(r"(?<![\\w])[-+]?\\d+(?:[.,]\\d+)?", text, re.UNICODE)
+                output = re.findall(r"(?<![\w])[-+]?\d+(?:[.,]\d+)?", text, re.UNICODE)
             elif action == "text.extract_dates":
-                candidates = re.findall(r"\\b\\d{4}-\\d{2}-\\d{2}\\b", text)
+                candidates = re.findall(r"\b\d{4}-\d{2}-\d{2}\b", text)
                 output = list(dict.fromkeys(item for item in candidates if _valid_iso_date(item)))
             elif action == "text.extract_hashtags":
-                output = list(dict.fromkeys(re.findall(r"#[\\w\\u0600-\\u06FF]+", text, re.UNICODE)))
+                output = list(dict.fromkeys(re.findall(r"#[\w\u0600-\u06FF]+", text, re.UNICODE)))
             elif action == "text.find_replace":
                 if not isinstance(input_data, dict):
                     raise TypeError("Expected an object with text, find, and replace")
@@ -93,8 +93,8 @@ class Runner:
                     raise ValueError("CSV must include a header row")
                 headers = list(reader.fieldnames)
                 rows = list(reader)
-                escape = lambda value: str(value or "").replace("|", "\\\\|").replace("\\n", " ")
-                output = "\\n".join([
+                escape = lambda value: str(value or "").replace("|", "\\|").replace("\n", " ")
+                output = "\n".join([
                     "| " + " | ".join(escape(item) for item in headers) + " |",
                     "| " + " | ".join("---" for _ in headers) + " |",
                     *("| " + " | ".join(escape(row.get(header, "")) for header in headers) + " |" for row in rows),
