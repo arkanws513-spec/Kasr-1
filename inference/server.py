@@ -17,7 +17,7 @@ from core.tokenizer import KaserTokenizer
 from core.tools import calculate
 from kasr.engine.runner import Runner as SkillRunner
 from kasr.evaluation.verifier import verify_cases
-from kasr.skills.catalog import catalog_payload, seed_builtin_skills
+from kasr.skills.catalog import catalog_payload, format_skill_catalog, seed_builtin_skills
 from kasr.skills.registry import SkillRegistry
 from inference.backends import build_backend
 from model.checkpoint import load_checkpoint
@@ -186,8 +186,7 @@ def chat(body: ChatRequest, authorization: Optional[str] = Header(default=None))
 
     last_user = next(m["content"].strip() for m in reversed(recent) if m["role"] == "user")
     if last_user.strip().lower() == "/skills":
-        names = [f"- {item.name}: {item.description}" for item in skill_registry.list()]
-        return {"response": "المهارات المتاحة:\\n" + "\\n".join(names), "status": "success", "tool": "skill_catalog", "sources": []}
+        return {"response": format_skill_catalog(skill_registry.list()), "status": "success", "tool": "skill_catalog", "sources": []}
     if last_user.lower().startswith("/skill "):
         parts = last_user.split(maxsplit=2)
         if len(parts) < 3:
