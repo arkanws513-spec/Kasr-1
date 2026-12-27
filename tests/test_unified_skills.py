@@ -1,7 +1,7 @@
 import pytest
 
 from kasr.engine.runner import Runner
-from kasr.skills.catalog import BUILTIN_SKILLS, seed_builtin_skills
+from kasr.skills.catalog import BUILTIN_SKILLS, format_skill_catalog, seed_builtin_skills
 from kasr.skills.registry import ALLOWED_ACTIONS, SkillRegistry
 
 
@@ -49,3 +49,13 @@ def test_calculator_rejects_code_execution(tmp_path):
     skill = SkillRegistry(tmp_path / "skills.db").add("calc", "math.calculate")
     result = Runner().run(skill, "__import__('os').system('echo unsafe')")
     assert result["status"] == "failed"
+
+
+
+def test_skill_catalog_uses_real_line_breaks(tmp_path):
+    registry = SkillRegistry(tmp_path / "skills.db")
+    seed_builtin_skills(registry)
+    formatted = format_skill_catalog(registry.list())
+    assert formatted.startswith("المهارات المتاحة:\n")
+    assert "\\n" not in formatted
+    assert len(formatted.splitlines()) == len(BUILTIN_SKILLS) + 1
