@@ -2,7 +2,7 @@
 import os
 import secrets
 from pathlib import Path
-from typing import List, Literal, Optional
+from typing import Any, List, Literal, Optional
 
 import torch
 from fastapi import FastAPI, Header, HTTPException, Request
@@ -14,10 +14,14 @@ from core.kernel import KaserAdaptiveKernel
 from core.knowledge import LocalKnowledgeBase
 from core.tokenizer import KaserTokenizer
 from core.tools import calculate
+from kasr.engine.runner import Runner as SkillRunner
+from kasr.evaluation.verifier import verify_cases
+from kasr.skills.catalog import catalog_payload, seed_builtin_skills
+from kasr.skills.registry import SkillRegistry
 from inference.backends import build_backend
 from model.checkpoint import load_checkpoint
 
-app = FastAPI(title="Kaser Conversational Engine", version="0.2.0")
+app = FastAPI(title="KASR-1 Unified Intelligence Engine", version="0.3.0")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=os.getenv("CORS_ORIGINS", "*").split(","),
@@ -29,6 +33,10 @@ app.add_middleware(
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 CHECKPOINT = os.getenv("KASER_CHECKPOINT", "checkpoints/kaser1_sft_v0.pt")
 ACCESS_TOKEN = os.getenv("KASER_ACCESS_TOKEN", "").strip()
+SKILL_DB_PATH = os.getenv("KASR_DB_PATH", "kasr.db")
+skill_registry = SkillRegistry(SKILL_DB_PATH)
+skill_runner = SkillRunner()
+seed_builtin_skills(skill_registry)
 knowledge = LocalKnowledgeBase(
     os.getenv("KASER_KNOWLEDGE_DIR", "data/knowledge"),
     embedding_model=os.getenv("KASER_EMBEDDING_MODEL", ""),
@@ -119,6 +127,22 @@ class ChatRequest(BaseModel):
     max_tokens: int = Field(default=512, ge=1, le=1024)
 
 
+class SkillRunRequest(BaseModel):
+    skill_name: str = Field(min_length=1, max_length=80)
+    input: Any
+
+
+class SkillVerifyRequest(BaseModel):
+    skill_name: str = Field(min_length=1, max_length=80)
+    cases: List[dict] = Field(min_length=1, max_length=100)
+
+
+class SkillCreateRequest(BaseModel):
+    name: str = Field(min_length=1, max_length=80)
+    action: str = Field(min_length=1, max_length=60)
+    description: str = Field(default="", max_length=500)
+
+
 class FeedbackRequest(BaseModel):
     user_id: str = Field(default="local-user", min_length=1, max_length=120)
     prompt: str = Field(min_length=1, max_length=12000)
@@ -137,7 +161,9 @@ def check_access(authorization):
 @app.get("/status")
 def status():
     return {
-        "service": "kaser-1",
+        "service": "kasr-1-unified",
+        "skill_count": len(skill_registry.list()),
+        "skills_enabled": True,
         "model_loaded": model is not None,
         "trained_weights_available": model is not None,
         "access_token_required": bool(ACCESS_TOKEN),
@@ -262,5 +288,45 @@ def forget_memory(user_id: str, authorization: Optional[str] = Header(default=No
         raise HTTPException(status_code=503, detail=load_error or "Inference backend is not loaded")
     return {"forgotten": kernel.forget_user_data(user_id)}
 
+
+@app.get("/api/skills")
+def list_skills(authorization: Optional[str] = Header(default=None)):
+    check_access(authorization)
+    return {"skills": [{"name": item.name, "version": item.version, "action": item.action, "description": item.description} for item in skill_registry.list()]}
+
+@app.get("/api/skills/catalog")
+def get_skill_catalog(authorization: Optional[str] = Header(default=None)):
+    check_access(authorization)
+    return {"categories": sorted({item["category"] for item in catalog_payload()}), "skills": catalog_payload()}
+
+@app.post("/api/skills/run")
+@app.post("/api/run")
+def run_skill(body: SkillRunRequest, authorization: Optional[str] = Header(default=None)):
+    check_access(authorization)
+    skill = skill_registry.get(body.skill_name)
+    if skill is None:
+        raise HTTPException(status_code=404, detail="Skill not found")
+    return skill_runner.run(skill, body.input)
+
+@app.post("/api/skills/verify")
+@app.post("/api/verify")
+def verify_skill(body: SkillVerifyRequest, authorization: Optional[str] = Header(default=None)):
+    check_access(authorization)
+    skill = skill_registry.get(body.skill_name)
+    if skill is None:
+        raise HTTPException(status_code=404, detail="Skill not found")
+    result = verify_cases(skill_runner, skill, body.cases)
+    return {"status": result.status, "passed": result.passed, "total": result.total, "details": list(result.details)}
+
+@app.post("/api/skills")
+def create_skill(body: SkillCreateRequest, authorization: Optional[str] = Header(default=None)):
+    check_access(authorization)
+    if os.getenv("KASR_ENABLE_SKILL_WRITES", "false").lower() not in {"1", "true", "yes"}:
+        raise HTTPException(status_code=403, detail="Skill creation is disabled; enable it only on a protected local service.")
+    try:
+        skill = skill_registry.add(body.name, body.action, description=body.description)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return {"name": skill.name, "version": skill.version, "action": skill.action, "description": skill.description}
 
 app.mount("/", StaticFiles(directory=Path(__file__).resolve().parents[1] / "public", html=True), name="public")
