@@ -29,7 +29,7 @@ ALIASES = {
     "csv-to-json": ("تحويل csv إلى json", "csv to json"),
     "csv-summary": ("تلخيص csv", "ملخص csv", "csv summary"),
     "csv-to-markdown": ("تحويل csv إلى جدول", "جدول markdown", "csv to markdown"),
-    "calculator": ("احسب", "الحساب", "آلة حاسبة", "calculate"),
+    "calculator": ("احسب العملية", "الحساب", "آلة حاسبة", "calculate"),
     "number-statistics": ("إحصائيات الأرقام", "تحليل الأرقام", "متوسط ووسيط", "number statistics"),
     "percentage": ("النسبة المئوية", "احسب النسبة", "percentage"),
     "days-between": ("الفرق بين التاريخين", "عدد الأيام بين", "days between"),
