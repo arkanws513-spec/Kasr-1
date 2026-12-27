@@ -317,6 +317,8 @@ def get_skill_catalog(authorization: Optional[str] = Header(default=None)):
 @app.post("/api/run")
 def run_skill(body: SkillRunRequest, authorization: Optional[str] = Header(default=None)):
     check_access(authorization)
+    if len(json.dumps(body.input, ensure_ascii=False)) > 1_000_000:
+        raise HTTPException(status_code=413, detail="Skill input exceeds the 1 MB limit.")
     skill = skill_registry.get(body.skill_name)
     if skill is None:
         raise HTTPException(status_code=404, detail="Skill not found")
@@ -326,6 +328,8 @@ def run_skill(body: SkillRunRequest, authorization: Optional[str] = Header(defau
 @app.post("/api/verify")
 def verify_skill(body: SkillVerifyRequest, authorization: Optional[str] = Header(default=None)):
     check_access(authorization)
+    if len(json.dumps(body.cases, ensure_ascii=False)) > 1_000_000:
+        raise HTTPException(status_code=413, detail="Verification payload exceeds the 1 MB limit.")
     skill = skill_registry.get(body.skill_name)
     if skill is None:
         raise HTTPException(status_code=404, detail="Skill not found")
