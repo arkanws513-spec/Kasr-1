@@ -16,6 +16,7 @@ from core.knowledge import LocalKnowledgeBase
 from core.tokenizer import KaserTokenizer
 from core.tools import calculate
 from kasr.engine.runner import Runner as SkillRunner
+from kasr.engine.orchestrator import SkillOrchestrator
 from kasr.evaluation.verifier import verify_cases
 from kasr.skills.catalog import catalog_payload, format_skill_catalog, seed_builtin_skills
 from kasr.skills.registry import SkillRegistry
@@ -38,6 +39,7 @@ SKILL_DB_PATH = os.getenv("KASR_DB_PATH", "data/kasr-skills.db")
 skill_registry = SkillRegistry(SKILL_DB_PATH)
 skill_runner = SkillRunner()
 seed_builtin_skills(skill_registry)
+skill_orchestrator = SkillOrchestrator(skill_registry, skill_runner)
 knowledge = LocalKnowledgeBase(
     os.getenv("KASER_KNOWLEDGE_DIR", "data/knowledge"),
     embedding_model=os.getenv("KASER_EMBEDDING_MODEL", ""),
@@ -133,6 +135,17 @@ class SkillRunRequest(BaseModel):
     input: Any
 
 
+class SkillPlanRequest(BaseModel):
+    task: str = Field(min_length=1, max_length=1000)
+
+
+class SkillWorkflowRequest(BaseModel):
+    task: str = Field(min_length=1, max_length=1000)
+    input: Any = ""
+    skill_names: Optional[List[str]] = Field(default=None, max_length=8)
+    expected_output: Any = None
+
+
 class SkillVerifyRequest(BaseModel):
     skill_name: str = Field(min_length=1, max_length=80)
     cases: List[dict] = Field(min_length=1, max_length=100)
@@ -196,6 +209,20 @@ def chat(body: ChatRequest, authorization: Optional[str] = Header(default=None))
             raise HTTPException(status_code=404, detail="المهارة غير موجودة. اكتب /skills لعرض المهارات.")
         result = skill_runner.run(skill, parts[2])
         return {"response": json.dumps(result, ensure_ascii=False, indent=2), "status": result["status"], "tool": skill.name, "sources": []}
+    if last_user.lower().startswith("/task "):
+        command = last_user[6:].strip()
+        if "::" in command:
+            task_text, input_text = command.split("::", 1)
+            task_text, input_text = task_text.strip(), input_text.strip()
+        else:
+            task_text, input_text = command, ""
+        result = skill_orchestrator.run(task_text, input_text)
+        return {
+            "response": json.dumps(result, ensure_ascii=False, indent=2),
+            "status": result["status"],
+            "tool": "skill_orchestrator",
+            "sources": [],
+        }
     if last_user.lower().startswith("/calc"):
         expression = last_user[5:].strip().lstrip(":").strip()
         try:
@@ -322,6 +349,23 @@ def run_skill(body: SkillRunRequest, authorization: Optional[str] = Header(defau
     if skill is None:
         raise HTTPException(status_code=404, detail="Skill not found")
     return skill_runner.run(skill, body.input)
+
+@app.post("/api/skills/plan")
+def plan_skills(body: SkillPlanRequest, authorization: Optional[str] = Header(default=None)):
+    check_access(authorization)
+    return skill_orchestrator.plan(body.task)
+
+
+@app.post("/api/skills/workflow")
+def run_skill_workflow(body: SkillWorkflowRequest, authorization: Optional[str] = Header(default=None)):
+    check_access(authorization)
+    payload = {"input": body.input, "expected_output": body.expected_output}
+    if len(json.dumps(payload, ensure_ascii=False, default=str)) > 1_000_000:
+        raise HTTPException(status_code=413, detail="Workflow payload exceeds the 1 MB limit.")
+    return skill_orchestrator.run(
+        body.task, body.input, skill_names=body.skill_names, expected_output=body.expected_output
+    )
+
 
 @app.post("/api/skills/verify")
 @app.post("/api/verify")
